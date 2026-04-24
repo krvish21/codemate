@@ -1,96 +1,124 @@
-import { PERSONALITIES } from '../aiPersona/personalities';
-import { BASE_SYSTEM_PROMPT } from '../aiPersona/prompts';
-import { AIContext } from '../types/types';
-import { buildAIContext } from './contextBuilder';
 import * as vscode from 'vscode';
-
-//const API_KEY = 'AIzaSyDgD7hzLXoMf439Fpl08fblzbNQWg1POu8';
-const API_KEY = 'AIzaSyDsuWWJZxrgTe2NX48VwAAC5jR87Y4MhHw';
+import { getCodeMateConfig, isSeverityVisible } from '../config';
+import { getProvider } from '../providers/registry';
+import type { PersonalityKey } from '../aiPersona/personalities';
+import type { AnalysisItem, AnalysisRunResult } from '../types/types';
+import { logger } from '../utils/logger';
+import { buildAIContext } from './contextBuilder';
 
 export async function invokeAI(
-    document: vscode.TextDocument,
-    personality: keyof typeof PERSONALITIES
-): Promise<{ task: string; steps: string[] }[]> {
-    try {
-        if (!document) return fallbackResponse();
+	document: vscode.TextDocument,
+	personality: PersonalityKey,
+	signal?: AbortSignal
+): Promise<AnalysisRunResult> {
+	const config = getCodeMateConfig();
 
-        const context = await buildAIContext(document);
-        if (!context) return fallbackResponse();
+	if (!document) {
+		return createFallbackAnalysisResult(
+			config.provider,
+			config.providers[config.provider].model,
+			'No document available for analysis',
+			['Open a file in the editor', 'Retry operation'],
+			'unknown'
+		);
+	}
 
-        const prompt = buildPrompt(context, personality);
+	try {
+		const context = await buildAIContext(document);
+		if (!context) {
+			return createFallbackAnalysisResult(
+				config.provider,
+				config.providers[config.provider].model,
+				'Unable to build editor context',
+				['Make sure the file is open and readable', 'Retry operation'],
+				vscode.workspace.asRelativePath(document.uri)
+			);
+		}
 
-        if (!API_KEY) return fallbackResponse();
+		const provider = getProvider(config.provider);
+		const providerConfig = config.providers[config.provider];
+		const validationErrors = provider.validateConfig(providerConfig);
 
-        const { GoogleGenAI } = await import("@google/genai");
-        const ai = new GoogleGenAI({ apiKey: API_KEY });
+		if (validationErrors.length > 0) {
+			return createFallbackAnalysisResult(
+				config.provider,
+				providerConfig.model,
+				`${provider.name} is not configured`,
+				validationErrors,
+				context.file
+			);
+		}
 
-        const result = await ai.models.generateContent({
-            model: 'gemini-3-flash-preview',
-            contents: prompt
-        });
+		const response = await provider.analyze({
+			config,
+			context,
+			personality,
+			signal
+		});
 
-        if (!result?.text) return fallbackResponse();
+		const items = response.items.filter((item) =>
+			isSeverityVisible(item.severity, config.severityThreshold)
+		);
 
-        const parsed = parseAIResponse(result.text);
-        return parsed.length ? parsed : fallbackResponse();
+		return {
+			items,
+			rawOutput: response.rawOutput,
+			provider: config.provider,
+			model: providerConfig.model,
+			timestamp: Date.now()
+		};
+	} catch (error) {
+		if (signal?.aborted) {
+			throw error;
+		}
 
-    } catch (err) {
-        console.error('[CodeMate] invokeAI error', err);
-        return fallbackResponse();
-    }
+		logger.error('AI request failed', error);
+		const message =
+			error instanceof Error ? error.message : 'Unknown AI request error';
+		return createFallbackAnalysisResult(
+			config.provider,
+			config.providers[config.provider].model,
+			'AI request failed',
+			[message, 'Check CodeMate logs for details'],
+			vscode.workspace.asRelativePath(document.uri)
+		);
+	}
 }
 
-export function buildPrompt(context: AIContext, perspective: keyof typeof PERSONALITIES) {
-    return `
-${BASE_SYSTEM_PROMPT}
-
-${PERSONALITIES[perspective]}
-
-Context:
-- File: ${context.file}
-- Symbol: ${context.symbolName ?? "unknown"}
-- Line: "${context.cursorLine}"
-- Line Start: "${context.symbolStartLine}"
-- Line End: "${context.symbolEndLine}"
-- TODOs: ${context.todos}
-
-Code:
-\`\`\`
-${context.codeSnippet}
-\`\`\`
-
-Review this code.
-`;
+export function createFallbackAnalysis(
+	task = 'Unable to analyze code',
+	steps = ['Check configuration', 'Retry operation'],
+	file = 'unknown'
+): AnalysisItem[] {
+	return [
+		{
+			id: `fallback:${task}`,
+			file,
+			severity: 'medium',
+			category: 'robustness',
+			confidence: 1,
+			task,
+			explanation: task,
+			steps,
+			line: 1,
+			lineStart: 1,
+			lineEnd: 1
+		}
+	];
 }
 
-function parseAIResponse(text: string) {
-    try {
-        return text
-            .split('\n')
-            .map(l => l.trim())
-            .filter(l => l.startsWith('- '))
-            .slice(0, 3)
-            .map(line => {
-                const cleaned = line.replace('- ', '');
-                const [task, steps] = cleaned.split('|');
-
-                return {
-                    task: task?.trim() || 'Unknown task',
-                    steps: steps
-                        ? steps.split(';').map(s => s.trim()).filter(Boolean)
-                        : []
-                };
-            });
-    } catch {
-        return [];
-    }
-}
-
-function fallbackResponse(): { task: string; steps: string[] }[] {
-    return [
-        {
-            task: "Unable to analyze code",
-            steps: ["Check configuration", "Retry operation"]
-        }
-    ];
+export function createFallbackAnalysisResult(
+	provider: AnalysisRunResult['provider'],
+	model: string,
+	task = 'Unable to analyze code',
+	steps = ['Check configuration', 'Retry operation'],
+	file = 'unknown'
+): AnalysisRunResult {
+	return {
+		items: createFallbackAnalysis(task, steps, file),
+		rawOutput: JSON.stringify({ findings: [] }),
+		provider,
+		model,
+		timestamp: Date.now()
+	};
 }

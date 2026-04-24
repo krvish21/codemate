@@ -1,15 +1,16 @@
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path 
-    d="M7 11.5V11C7 9.89543 7.89543 9 9 9H11.5V11.5M7 11.5L4 14L7 16.5M7 11.5V16.5M17 11.5V11C17 9.89543 16.1046 9 15 9H12.5V11.5M17 11.5L20 9L17 16.5M17 11.5V16.5M12.5 11.5H11.5V12.5H12.5V11.5Z" 
-    fill="currentColor" 
-  />
-
-  <path 
-    d="M12 2C10.8954 2 10 2.89543 10 4V4.5C10 4.77614 10.2239 5 10.5 5H13.5C13.7761 5 14 4.77614 14 4.5V4C14 2.89543 13.1046 2 12 2ZM11 4C11 3.44772 11.4477 3 12 3C12.5523 3 13 3.44772 13 4V4H11V4Z" 
-    fill="currentColor"
-  />
-  <path 
-    d="M10.75 6C9.7835 6 9 6.7835 9 7.75V8H11V7.75C11 7.61193 11.1119 7.5 11.25 7.5H12.75C12.8881 7.5 13 7.61193 13 7.75V8H15V7.75C15 6.7835 14.2165 6 13.25 6H10.75Z" 
-    fill="currentColor"
-  />
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="64" cy="64" r="60" fill="#1E1E1E"/>
+  
+  <path d="M38 34L28 46V82L38 94" stroke="#00DDFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M90 34L100 46V82L90 94" stroke="#00DDFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <rect x="40" y="40" width="48" height="48" rx="10" fill="#0A84FF" fill-opacity="0.9"/>
+  
+  <rect x="45" y="45" width="38" height="18" rx="6" fill="#1E1E1E"/>
+  <circle cx="53" cy="54" r="3.5" fill="#00DDFF"/>
+  <circle cx="64" cy="54" r="3.5" fill="#00DDFF"/>
+  <circle cx="75" cy="54" r="3.5" fill="#00DDFF"/>
+  
+  <rect x="45" y="65" width="38" height="18" rx="6" fill="#1E1E1E" fill-opacity="0.6"/>
+  <path d="M56 74C56 74 60 78 64 78C68 78 72 74 72 74" stroke="#D4D4D4" stroke-width="2.5" stroke-linecap="round"/>
 </svg>

@@ -1,30 +1,239 @@
 {
   "name": "codemate",
-  "displayName": "codemate",
-  "description": "I will update this later",
-  "version": "0.0.1",
+  "displayName": "CodeMate - AI Code Review Buddy",
+  "description": "AI-powered code review assistant that analyzes your code and provides improvement suggestions from multiple perspectives",
+  "version": "0.1.0",
+  "publisher": "codemate",
   "engines": {
-    "vscode": "^1.116.0"
+    "vscode": "^1.118.0"
   },
   "categories": [
-    "Other"
+    "AI"
+  ],
+  "keywords": [
+    "ai",
+    "code review",
+    "assistant",
+    "buddy",
+    "analysis",
+    "gemini"
   ],
   "activationEvents": [
-    "*",
     "onStartupFinished"
   ],
   "main": "./out/extension.js",
+  "icon": "media/icon.png",
   "contributes": {
     "commands": [
       {
         "command": "codemate.showBuddy",
-        "title": "CodeBuddy: ShowBuddy"
+        "title": "CodeMate: Show View"
       },
       {
         "command": "codemate.buddyClick",
-        "title": "CodeBuddy: Click"
+        "title": "CodeMate: Switch Perspective"
+      },
+      {
+        "command": "codemate.analyze",
+        "title": "CodeMate: Analyze Current File"
+      },
+      {
+        "command": "codemate.setProvider",
+        "title": "CodeMate: Set Provider"
+      },
+      {
+        "command": "codemate.setApiKey",
+        "title": "CodeMate: Set API Key"
+      },
+      {
+        "command": "codemate.testProvider",
+        "title": "CodeMate: Test Provider"
+      },
+      {
+        "command": "codemate.copyFix",
+        "title": "CodeMate: Copy Suggested Fix"
       }
-    ]
+    ],
+    "keybindings": [
+      {
+        "command": "codemate.showBuddy",
+        "key": "alt+shift+b",
+        "mac": "cmd+shift+b",
+        "when": "editorTextFocus"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codemate",
+          "title": "CodeMate",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "codemate": [
+        {
+          "type": "webview",
+          "id": "codemate.sidebarView",
+          "name": "Review Buddy"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "CodeMate",
+      "properties": {
+        "codemate.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Legacy Gemini API key setting. Prefer codemate.gemini.apiKey."
+        },
+        "codemate.model": {
+          "type": "string",
+          "default": "gemini-2.5-flash",
+          "description": "Legacy Gemini model setting. Prefer codemate.gemini.model."
+        },
+        "codemate.provider": {
+          "type": "string",
+          "default": "gemini",
+          "enum": [
+            "gemini",
+            "openai",
+            "anthropic",
+            "openrouter",
+            "ollama"
+          ],
+          "description": "AI provider used for analysis."
+        },
+        "codemate.scope": {
+          "type": "string",
+          "default": "symbol",
+          "enum": [
+            "selection",
+            "symbol",
+            "file",
+            "changedLines"
+          ],
+          "description": "Scope of code sent for analysis."
+        },
+        "codemate.severityThreshold": {
+          "type": "string",
+          "default": "low",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "description": "Minimum severity shown in the UI and diagnostics."
+        },
+        "codemate.timeoutMs": {
+          "type": "number",
+          "default": 30000,
+          "description": "AI request timeout in milliseconds."
+        },
+        "codemate.maxFileSize": {
+          "type": "number",
+          "default": 200000,
+          "description": "Maximum number of characters sent to the model after redaction."
+        },
+        "codemate.autoAnalyze": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically analyze code when saving a file"
+        },
+        "codemate.defaultPersonality": {
+          "type": "string",
+          "default": "pragmatic",
+          "enum": [
+            "pragmatic",
+            "performance",
+            "maintainability",
+            "security",
+            "product"
+          ],
+          "description": "Default perspective for code analysis"
+        },
+        "codemate.debounceDelay": {
+          "type": "number",
+          "default": 500,
+          "description": "Debounce delay in milliseconds for save events"
+        },
+        "codemate.viewLocation": {
+          "type": "string",
+          "default": "sidebar",
+          "enum": [
+            "sidebar",
+            "panel"
+          ],
+          "description": "Where CodeMate opens its review UI."
+        },
+        "codemate.gemini.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Gemini API key. Environment variable fallback: GEMINI_API_KEY or GOOGLE_API_KEY."
+        },
+        "codemate.gemini.model": {
+          "type": "string",
+          "default": "gemini-2.5-flash",
+          "description": "Gemini model used for analysis."
+        },
+        "codemate.openai.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "OpenAI API key. Environment variable fallback: OPENAI_API_KEY."
+        },
+        "codemate.openai.baseUrl": {
+          "type": "string",
+          "default": "https://api.openai.com/v1",
+          "description": "OpenAI-compatible base URL."
+        },
+        "codemate.openai.model": {
+          "type": "string",
+          "default": "gpt-4.1-mini",
+          "description": "OpenAI model used for analysis."
+        },
+        "codemate.anthropic.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Anthropic API key. Environment variable fallback: ANTHROPIC_API_KEY."
+        },
+        "codemate.anthropic.baseUrl": {
+          "type": "string",
+          "default": "https://api.anthropic.com/v1",
+          "description": "Anthropic API base URL."
+        },
+        "codemate.anthropic.model": {
+          "type": "string",
+          "default": "claude-3-5-sonnet-latest",
+          "description": "Anthropic model used for analysis."
+        },
+        "codemate.openrouter.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "OpenRouter API key. Environment variable fallback: OPENROUTER_API_KEY."
+        },
+        "codemate.openrouter.baseUrl": {
+          "type": "string",
+          "default": "https://openrouter.ai/api/v1",
+          "description": "OpenRouter API base URL."
+        },
+        "codemate.openrouter.model": {
+          "type": "string",
+          "default": "openai/gpt-4.1-mini",
+          "description": "OpenRouter model used for analysis."
+        },
+        "codemate.ollama.baseUrl": {
+          "type": "string",
+          "default": "http://localhost:11434/v1",
+          "description": "Ollama OpenAI-compatible base URL."
+        },
+        "codemate.ollama.model": {
+          "type": "string",
+          "default": "llama3.1",
+          "description": "Ollama model used for analysis."
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

@@ -51,4 +51,6 @@ Think in terms of:
 - user experience
 - failure scenarios
 `
-};
+} as const;
+
+export type PersonalityKey = keyof typeof PERSONALITIES;
