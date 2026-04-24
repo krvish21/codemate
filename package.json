@@ -1,9 +1,13 @@
 {
-  "name": "codemate",
+  "name": "codemate-ai-code-review",
   "displayName": "CodeMate - AI Code Review Buddy",
   "description": "AI-powered code review assistant that analyzes your code and provides improvement suggestions from multiple perspectives",
   "version": "0.1.0",
-  "publisher": "codemate",
+  "publisher": "codemate-ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/krvish21/codemate.git"
+  },
   "engines": {
     "vscode": "^1.118.0"
   },
@@ -76,7 +80,8 @@
         {
           "type": "webview",
           "id": "codemate.sidebarView",
-          "name": "Review Buddy"
+          "name": "Review Buddy",
+          "icon": "media/icon.svg"
         }
       ]
     },

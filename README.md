@@ -1,7 +1,7 @@
 # CodeMate - AI Code Review Buddy
 
 <p align="center">
-  <img src="media/icon.svg" alt="CodeMate Logo" width="128" height="128">
+  <img src="media/icon.png" alt="CodeMate Logo" width="128" height="128">
 </p>
 
 <p align="center">
